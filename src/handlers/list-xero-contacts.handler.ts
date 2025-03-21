@@ -8,13 +8,7 @@ import { formatError } from "../helpers/format-error.js";
  */
 export async function listXeroContacts(): Promise<ToolResponse<Contacts>> {
   try {
-    const tokenResponse = await xeroClient.getClientCredentialsToken();
-
-    await xeroClient.setTokenSet({
-      access_token: tokenResponse.access_token,
-      expires_in: tokenResponse.expires_in,
-      token_type: tokenResponse.token_type,
-    });
+    await xeroClient.authenticate();
 
     const contacts = await xeroClient.accountingApi.getContacts("");
 

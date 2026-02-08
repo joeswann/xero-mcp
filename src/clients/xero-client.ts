@@ -1,5 +1,8 @@
 import axios, { AxiosError } from "axios";
 import dotenv from "dotenv";
+import fs from "fs";
+import path from "path";
+import os from "os";
 import {
   IXeroClientConfig,
   Organisation,
@@ -15,8 +18,35 @@ const client_id = process.env.XERO_CLIENT_ID;
 const client_secret = process.env.XERO_CLIENT_SECRET;
 const bearer_token = process.env.XERO_CLIENT_BEARER_TOKEN;
 const grant_type = "client_credentials";
+const token_path =
+  process.env.XERO_TOKEN_PATH ||
+  path.join(os.homedir(), ".xero-tokens.json");
 
-if (!bearer_token && (!client_id || !client_secret)) {
+interface StoredTokens {
+  access_token: string;
+  refresh_token: string;
+  expires_at: number;
+  tenant_id: string;
+}
+
+function loadStoredTokens(): StoredTokens | null {
+  try {
+    const data = fs.readFileSync(token_path, "utf-8");
+    return JSON.parse(data) as StoredTokens;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredTokens(tokens: StoredTokens): void {
+  fs.writeFileSync(token_path, JSON.stringify(tokens, null, 2), {
+    mode: 0o600,
+  });
+}
+
+const storedTokens = loadStoredTokens();
+
+if (!bearer_token && (!client_id || !client_secret) && !storedTokens) {
   throw Error("Environment Variables not set - please check your .env file");
 }
 
@@ -161,12 +191,94 @@ class BearerTokenXeroClient extends MCPXeroClient {
   }
 }
 
-export const xeroClient = bearer_token
-  ? new BearerTokenXeroClient({
-      bearerToken: bearer_token,
-    })
-  : new CustomConnectionsXeroClient({
-      clientId: client_id!,
-      clientSecret: client_secret!,
+class AuthCodeXeroClient extends MCPXeroClient {
+  private readonly clientId: string;
+  private readonly clientSecret: string;
+  private cachedExpiresAt: number;
+
+  constructor(config: {
+    clientId: string;
+    clientSecret: string;
+    storedTokens: StoredTokens;
+  }) {
+    super({ clientId: config.clientId, clientSecret: config.clientSecret });
+    this.clientId = config.clientId;
+    this.clientSecret = config.clientSecret;
+    this.cachedExpiresAt = config.storedTokens.expires_at;
+    this.tenantId = config.storedTokens.tenant_id;
+  }
+
+  async authenticate(): Promise<void> {
+    const now = Math.floor(Date.now() / 1000);
+    const tokens = loadStoredTokens();
+
+    if (!tokens?.refresh_token) {
+      throw new Error(
+        "No refresh token found. Run `npm run auth-setup` to authenticate.",
+      );
+    }
+
+    // If access token is still valid (with 60s buffer), just set it
+    if (tokens.access_token && tokens.expires_at > now + 60) {
+      this.setTokenSet({ access_token: tokens.access_token });
+      this.cachedExpiresAt = tokens.expires_at;
+      if (!this.tenantId) {
+        this.tenantId = tokens.tenant_id;
+        await this.updateTenants();
+      }
+      return;
+    }
+
+    // Otherwise refresh
+    const newTokenSet = await this.refreshWithRefreshToken(
+      this.clientId,
+      this.clientSecret,
+      tokens.refresh_token,
+    );
+
+    const expiresAt = now + (newTokenSet.expires_in ?? 1800);
+
+    // Fetch tenant if we don't have one yet
+    if (!this.tenantId) {
+      await this.updateTenants();
+    }
+
+    saveStoredTokens({
+      access_token: newTokenSet.access_token ?? "",
+      refresh_token: newTokenSet.refresh_token ?? tokens.refresh_token,
+      expires_at: expiresAt,
+      tenant_id: this.tenantId,
+    });
+
+    this.cachedExpiresAt = expiresAt;
+  }
+}
+
+function createXeroClient(): MCPXeroClient {
+  // Priority 1: OAuth2 auth code flow with stored refresh token
+  if (client_id && client_secret && storedTokens?.refresh_token) {
+    return new AuthCodeXeroClient({
+      clientId: client_id,
+      clientSecret: client_secret,
+      storedTokens,
+    });
+  }
+
+  // Priority 2: Static bearer token
+  if (bearer_token) {
+    return new BearerTokenXeroClient({ bearerToken: bearer_token });
+  }
+
+  // Priority 3: Client credentials (Custom Connection subscription)
+  if (client_id && client_secret) {
+    return new CustomConnectionsXeroClient({
+      clientId: client_id,
+      clientSecret: client_secret,
       grantType: grant_type,
     });
+  }
+
+  throw new Error("Environment Variables not set - please check your .env file");
+}
+
+export const xeroClient = createXeroClient();

@@ -1,7 +1,7 @@
 import { xeroClient } from "../clients/xero-client.js";
 import { XeroClientResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
-import { Invoice, LineItemTracking } from "xero-node";
+import { CurrencyCode, Invoice, LineItemTracking } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 
 interface InvoiceLineItem {
@@ -20,6 +20,7 @@ async function createInvoice(
   type: Invoice.TypeEnum,
   reference: string | undefined,
   date: string | undefined,
+  currencyCode: string | undefined,
 ): Promise<Invoice | undefined> {
   await xeroClient.authenticate();
 
@@ -34,6 +35,7 @@ async function createInvoice(
       .toISOString()
       .split("T")[0], // 30 days from now
     reference: reference,
+    ...(currencyCode ? { currencyCode: currencyCode as unknown as CurrencyCode } : {}),
     status: Invoice.StatusEnum.DRAFT,
   };
 
@@ -60,6 +62,7 @@ export async function createXeroInvoice(
   type: Invoice.TypeEnum = Invoice.TypeEnum.ACCREC,
   reference?: string,
   date?: string,
+  currencyCode?: string,
 ): Promise<XeroClientResponse<Invoice>> {
   try {
     const createdInvoice = await createInvoice(
@@ -68,6 +71,7 @@ export async function createXeroInvoice(
       type,
       reference,
       date,
+      currencyCode,
     );
 
     if (!createdInvoice) {

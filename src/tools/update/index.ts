@@ -11,7 +11,11 @@ import UpdatePayrollTimesheetLineTool
 import UpdateManualJournalTool from "./update-manual-journal-tool.js";
 import UpdateQuoteTool from "./update-quote.tool.js";
 import UpdateTrackingCategoryTool from "./update-tracking-category.tool.js";
+import UpdateRepeatingInvoiceTool from "./update-repeating-invoice.tool.js";
 import UpdateTrackingOptionsTool from "./update-tracking-options.tool.js";
+import VoidInvoiceTool from "./void-invoice.tool.js";
+import DeleteDraftInvoiceTool from "./delete-draft-invoice.tool.js";
+import AddInvoiceHistoryTool from "./add-invoice-history.tool.js";
 
 export const UpdateTools = [
   UpdateContactTool,
@@ -26,5 +30,9 @@ export const UpdateTools = [
   UpdatePayrollTimesheetLineTool,
   RevertPayrollTimesheetTool,
   UpdateTrackingCategoryTool,
-  UpdateTrackingOptionsTool
+  UpdateTrackingOptionsTool,
+  VoidInvoiceTool,
+  DeleteDraftInvoiceTool,
+  UpdateRepeatingInvoiceTool,
+  AddInvoiceHistoryTool
 ];

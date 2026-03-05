@@ -1,5 +1,6 @@
+import { Invoice } from "xero-node";
 import { z } from "zod";
-import { listXeroInvoices } from "../../handlers/list-xero-invoices.handler.js";
+import { listXeroInvoices, getOnlineInvoiceUrl } from "../../handlers/list-xero-invoices.handler.js";
 import { CreateXeroTool } from "../../helpers/create-xero-tool.js";
 import { formatLineItem } from "../../helpers/format-line-item.js";
 
@@ -35,6 +36,23 @@ const ListInvoicesTool = CreateXeroTool(
 
     const invoices = response.result;
     const returnLineItems = (invoiceNumbers?.length ?? 0) > 0;
+
+    // Fetch online invoice URLs when specific invoices are requested
+    const onlineUrls = new Map<string, string>();
+    if (returnLineItems && invoices) {
+      await Promise.all(
+        invoices.map(async (invoice) => {
+          if (invoice.invoiceID && invoice.status === Invoice.StatusEnum.AUTHORISED) {
+            try {
+              const url = await getOnlineInvoiceUrl(invoice.invoiceID);
+              if (url) onlineUrls.set(invoice.invoiceID, url);
+            } catch {
+              // Skip if online URL not available
+            }
+          }
+        }),
+      );
+    }
 
     return {
       content: [
@@ -78,6 +96,9 @@ const ListInvoicesTool = CreateXeroTool(
             invoice.amountPaid ? `Amount Paid: ${invoice.amountPaid}` : null,
             invoice.amountCredited
               ? `Amount Credited: ${invoice.amountCredited}`
+              : null,
+            invoice.invoiceID && onlineUrls.has(invoice.invoiceID)
+              ? `Online URL: ${onlineUrls.get(invoice.invoiceID)}`
               : null,
             invoice.hasErrors ? "Has Errors: Yes" : null,
             invoice.isDiscounted ? "Is Discounted: Yes" : null,

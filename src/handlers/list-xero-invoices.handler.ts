@@ -32,6 +32,19 @@ async function getInvoices(
   return invoices.body.invoices ?? [];
 }
 
+export async function getOnlineInvoiceUrl(
+  invoiceId: string,
+): Promise<string | undefined> {
+  await xeroClient.authenticate();
+
+  const response = await xeroClient.accountingApi.getOnlineInvoice(
+    xeroClient.tenantId,
+    invoiceId,
+    getClientHeaders(),
+  );
+  return response.body.onlineInvoices?.[0]?.onlineInvoiceUrl;
+}
+
 /**
  * List all invoices from Xero
  */

@@ -27,6 +27,17 @@ const UpdateContactTool = CreateXeroTool(
         country: z.string().optional(),
       })
       .optional(),
+    contactPersons: z
+      .array(
+        z.object({
+          firstName: z.string().optional(),
+          lastName: z.string().optional(),
+          emailAddress: z.string().email(),
+          includeInEmails: z.boolean().optional().describe("Whether this person receives invoice emails. Defaults to true."),
+        }),
+      )
+      .optional()
+      .describe("Additional contact people who can receive emails for this contact."),
   },
   async ({
     contactId,
@@ -36,6 +47,7 @@ const UpdateContactTool = CreateXeroTool(
     email,
     phone,
     address,
+    contactPersons,
   }: {
     contactId: string;
     name: string;
@@ -51,6 +63,12 @@ const UpdateContactTool = CreateXeroTool(
     };
     firstName?: string;
     lastName?: string;
+    contactPersons?: Array<{
+      firstName?: string;
+      lastName?: string;
+      emailAddress: string;
+      includeInEmails?: boolean;
+    }>;
   }) => {
     try {
       const response = await updateXeroContact(
@@ -61,6 +79,7 @@ const UpdateContactTool = CreateXeroTool(
         email,
         phone,
         address,
+        contactPersons,
       );
       if (response.isError) {
         return {

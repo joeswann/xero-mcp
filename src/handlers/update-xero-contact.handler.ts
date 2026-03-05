@@ -1,7 +1,7 @@
 import { xeroClient } from "../clients/xero-client.js";
 import { XeroClientResponse } from "../types/tool-response.js";
 import { formatError } from "../helpers/format-error.js";
-import { Contact, Phone, Address, Contacts } from "xero-node";
+import { Contact, ContactPerson, Phone, Address, Contacts } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 
 async function updateContact(
@@ -12,6 +12,12 @@ async function updateContact(
   phone: string | undefined,
   address: Address | undefined,
   contactId: string,
+  contactPersons?: Array<{
+    firstName?: string;
+    lastName?: string;
+    emailAddress: string;
+    includeInEmails?: boolean;
+  }>,
 ): Promise<Contact | undefined> {
   await xeroClient.authenticate();
 
@@ -40,6 +46,14 @@ async function updateContact(
             region: address.region,
           },
         ]
+      : undefined,
+    contactPersons: contactPersons
+      ? contactPersons.map((cp) => ({
+          firstName: cp.firstName,
+          lastName: cp.lastName,
+          emailAddress: cp.emailAddress,
+          includeInEmails: cp.includeInEmails ?? true,
+        }))
       : undefined,
   };
 
@@ -70,6 +84,12 @@ export async function updateXeroContact(
   email?: string,
   phone?: string,
   address?: Address,
+  contactPersons?: Array<{
+    firstName?: string;
+    lastName?: string;
+    emailAddress: string;
+    includeInEmails?: boolean;
+  }>,
 ): Promise<XeroClientResponse<Contact>> {
   try {
     const updatedContact = await updateContact(
@@ -80,6 +100,7 @@ export async function updateXeroContact(
       phone,
       address,
       contactId,
+      contactPersons,
     );
 
     if (!updatedContact) {

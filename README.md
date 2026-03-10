@@ -1,5 +1,7 @@
 # Xero MCP Server
 
+> Fork of [XeroAPI/xero-mcp-server](https://github.com/XeroAPI/xero-mcp-server) with extended payroll, contact, and invoice features. Heavily diverged from upstream (86 commits ahead, 89 behind).
+
 This is a Model Context Protocol (MCP) server implementation for Xero. It provides a bridge between the MCP protocol and Xero's API, allowing for standardized access to Xero's accounting and business features.
 
 ## Features

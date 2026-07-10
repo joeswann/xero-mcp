@@ -10,12 +10,16 @@
   },
   "author": "Xero (https://xero.com)",
   "type": "module",
-  "bin": "./dist/index.js",
+  "packageManager": "pnpm@11.0.1",
+  "bin": {
+    "xero-mcp-server": "./dist/index.js",
+    "xero": "./dist/cli/index.js"
+  },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsc && shx chmod +x dist/*.js",
+    "build": "tsc && shx chmod +x dist/*.js dist/cli/*.js",
     "prepare": "npm run build",
     "watch": "tsc --watch",
     "auth-setup": "node dist/auth-setup.js",

@@ -142,3 +142,6 @@ dist
 
 # Cursor IDE
 .cursor/
+
+# Fallow dead-code cache
+.fallow/

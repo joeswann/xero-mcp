@@ -44,7 +44,9 @@ const ListProfitAndLossTool = CreateXeroTool(
        },
        {
          type: "text" as const,
-         text: `Date Range: ${profitAndLossReport?.reportDate ?? "Not specified"}`,
+         // reportTitles carry the actual period ("For the month ended …");
+         // reportDate is only the day the report was generated
+         text: `Period: ${profitAndLossReport?.reportTitles?.join(" — ") ?? "Not specified"} (generated ${profitAndLossReport?.reportDate ?? "?"})`,
         },
         {
           type: "text" as const,

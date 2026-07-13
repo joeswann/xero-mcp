@@ -15,11 +15,24 @@ const isErrorResult = (result: ToolResult): boolean => {
   return /^Error(:| )/i.test(first);
 };
 
+// text blocks often carry JSON-as-a-string (report rows etc.); parse them so
+// --json output is directly queryable with jq instead of double-encoded
+const jsonOf = (result: ToolResult): unknown => {
+  if (!result.content) return result;
+  const blocks = result.content.map((b) => {
+    if (typeof b.text !== "string") return b;
+    try {
+      return JSON.parse(b.text);
+    } catch {
+      return b.text;
+    }
+  });
+  return blocks.length === 1 ? blocks[0] : blocks;
+};
+
 export const printResult = (result: ToolResult, json: boolean): void => {
   const err = isErrorResult(result);
-  const out = json
-    ? JSON.stringify(result.content ?? result, null, 2)
-    : textOf(result);
+  const out = json ? JSON.stringify(jsonOf(result), null, 2) : textOf(result);
   if (err) {
     process.stderr.write(out + "\n");
     process.exitCode = 1;

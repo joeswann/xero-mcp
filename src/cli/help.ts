@@ -13,14 +13,15 @@ Global flags:
 First-class commands (P1):
   org show
   accounts list
-  invoices list [--page N] [--contact ID] [--number NUM]
+  invoices list [--page N] [--contact ID] [--number NUM] [--order "Date ASC"] [--status PAID,AUTHORISED]
+                [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--page-size N] [--where CLAUSE]
   invoices create --contact ID --line '<json>' [--type ACCREC] [--reference R] [--date D] [--currency C] --yes
   invoices update --id ID [--line '<json>'] [--reference R] [--date D] [--due-date D] [--contact ID] --yes
   invoices void --id ID --yes
   contacts list [--page N] [--search TERM]
   contacts create --name NAME [--email E] [--phone P] --yes
   contacts update --id ID --name NAME [--email E] [--phone P] --yes
-  payments list [--page N] [--number NUM] [--invoice-id ID] [--reference R]
+  payments list [--page N] [--number NUM] [--invoice-id ID] [--reference R] [--order O] [--where W] [--page-size N]
   reports profit-and-loss [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--periods N] [--timeframe MONTH|QUARTER|YEAR]
   reports balance-sheet [--date YYYY-MM-DD] [--periods N] [--timeframe ...]
   reports trial-balance [--date YYYY-MM-DD]

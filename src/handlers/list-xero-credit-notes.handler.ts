@@ -4,20 +4,31 @@ import { formatError } from "../helpers/format-error.js";
 import { CreditNote } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 
+export type ListCreditNotesOptions = {
+  where?: string;
+  order?: string;
+  pageSize?: number;
+};
+
 async function getCreditNotes(
   contactId: string | undefined,
   page: number,
+  opts: ListCreditNotesOptions = {},
 ): Promise<CreditNote[]> {
   await xeroClient.authenticate();
+
+  const conditions: string[] = [];
+  if (contactId) conditions.push(`Contact.ContactID=guid("${contactId}")`);
+  if (opts.where) conditions.push(opts.where);
 
   const response = await xeroClient.accountingApi.getCreditNotes(
     xeroClient.tenantId,
     undefined, // ifModifiedSince
-    contactId ? `Contact.ContactID=guid("${contactId}")` : undefined, // where
-    "UpdatedDateUTC DESC", // order
+    conditions.length ? conditions.join(" AND ") : undefined,
+    opts.order ?? "UpdatedDateUTC DESC",
     page, // page
     undefined, // unitdp
-    10, // pageSize
+    opts.pageSize ?? 10,
     getClientHeaders(),
   );
 
@@ -30,9 +41,10 @@ async function getCreditNotes(
 export async function listXeroCreditNotes(
   page: number = 1,
   contactId?: string,
+  opts: ListCreditNotesOptions = {},
 ): Promise<XeroClientResponse<CreditNote[]>> {
   try {
-    const creditNotes = await getCreditNotes(contactId, page);
+    const creditNotes = await getCreditNotes(contactId, page, opts);
 
     return {
       result: creditNotes,

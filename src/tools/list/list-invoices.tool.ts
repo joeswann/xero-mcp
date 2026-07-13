@@ -20,9 +20,17 @@ const ListInvoicesTool = CreateXeroTool(
       .array(z.string())
       .optional()
       .describe("If provided, invoice line items will also be returned"),
+    where: z.string().optional().describe('Xero where clause, e.g. Status=="AUTHORISED"'),
+    order: z.string().optional().describe('Sort order, e.g. "Date ASC" or "DueDate DESC"'),
+    pageSize: z.number().optional().describe("Results per page (default 10, max 1000)"),
+    statuses: z.array(z.string()).optional().describe("Filter by status: DRAFT, SUBMITTED, AUTHORISED, PAID, VOIDED"),
+    fromDate: z.string().optional().describe("Only invoices dated on/after YYYY-MM-DD"),
+    toDate: z.string().optional().describe("Only invoices dated on/before YYYY-MM-DD"),
   },
-  async ({ page, contactIds, invoiceNumbers }) => {
-    const response = await listXeroInvoices(page, contactIds, invoiceNumbers);
+  async ({ page, contactIds, invoiceNumbers, where, order, pageSize, statuses, fromDate, toDate }) => {
+    const response = await listXeroInvoices(page, contactIds, invoiceNumbers, {
+      where, order, pageSize, statuses, fromDate, toDate,
+    });
     if (response.error !== null) {
       return {
         content: [

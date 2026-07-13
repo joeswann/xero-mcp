@@ -21,6 +21,12 @@ const COMMANDS: Record<string, Record<string, Cmd>> = {
         page: { field: "page", kind: "number", default: 1 },
         contact: { field: "contactIds", kind: "array" },
         number: { field: "invoiceNumbers", kind: "array" },
+        order: { field: "order", kind: "string" },
+        where: { field: "where", kind: "string" },
+        "page-size": { field: "pageSize", kind: "number" },
+        status: { field: "statuses", kind: "array" },
+        from: { field: "fromDate", kind: "string" },
+        to: { field: "toDate", kind: "string" },
       },
     },
     create: {
@@ -89,6 +95,9 @@ const COMMANDS: Record<string, Record<string, Cmd>> = {
         number: { field: "invoiceNumber", kind: "string" },
         "invoice-id": { field: "invoiceId", kind: "string" },
         reference: { field: "reference", kind: "string" },
+        order: { field: "order", kind: "string" },
+        where: { field: "where", kind: "string" },
+        "page-size": { field: "pageSize", kind: "number" },
       },
     },
   },
@@ -153,6 +162,16 @@ const buildArgs = (cmd: Cmd, flags: Parsed["flags"]): Record<string, unknown> =>
   return args;
 };
 
+const usage = (domain: string, action: string, cmd: Cmd): string => {
+  const flags = Object.entries(cmd.flags)
+    .map(([name, f]) => {
+      const part = f.kind === "boolean" ? `--${name}` : `--${name} <${f.kind}>`;
+      return f.required ? part : `[${part}]`;
+    })
+    .join(" ");
+  return `Usage: xero ${domain} ${action}${flags ? ` ${flags}` : ""}${cmd.write ? " --yes" : ""}\n`;
+};
+
 export const runDomain = async (
   domain: string,
   action: string | undefined,
@@ -162,7 +181,15 @@ export const runDomain = async (
   if (!actions) return false;
   const cmd = action ? actions[action] : undefined;
   if (!cmd) {
+    if (p.flags.help) {
+      process.stdout.write(`Actions for ${domain}: ${Object.keys(actions).join(", ")}\n`);
+      return true;
+    }
     fail(`unknown action "${action ?? ""}" for ${domain}. One of: ${Object.keys(actions).join(", ")}`);
+    return true;
+  }
+  if (p.flags.help) {
+    process.stdout.write(usage(domain, action!, cmd));
     return true;
   }
   if (cmd.write && !p.yes) {

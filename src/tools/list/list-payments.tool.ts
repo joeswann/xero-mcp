@@ -52,13 +52,19 @@ const ListPaymentsTool = CreateXeroTool(
     invoiceId: z.string().optional(),
     paymentId: z.string().optional(),
     reference: z.string().optional(),
+    where: z.string().optional().describe("Extra Xero where clause, ANDed with other filters"),
+    order: z.string().optional().describe('Sort order, e.g. "Date ASC"'),
+    pageSize: z.number().optional().describe("Results per page (default 10)"),
   },
-  async ({ page, invoiceNumber, invoiceId, paymentId, reference }) => {
+  async ({ page, invoiceNumber, invoiceId, paymentId, reference, where, order, pageSize }) => {
     const response = await listXeroPayments(page, {
       invoiceNumber,
       invoiceId,
       paymentId,
       reference,
+      where,
+      order,
+      pageSize,
     });
 
     if (response.error !== null) {

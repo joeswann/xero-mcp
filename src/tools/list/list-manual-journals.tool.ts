@@ -23,13 +23,16 @@ If they want the next page, call this tool again with the next page number, modi
         "Optional date YYYY-MM-DD to filter journals modified after this date",
       ),
     page: z.number().optional().describe("Optional page number for pagination"),
-    // TODO: where, order
+    where: z.string().optional().describe("Xero where clause"),
+    order: z.string().optional().describe('Sort order, e.g. "Date ASC"'),
+    pageSize: z.number().optional().describe("Results per page (default 10)"),
   },
   async (args) => {
     const response = await listXeroManualJournals(
       args?.page,
       args?.manualJournalId,
       args?.modifiedAfter,
+      { where: args?.where, order: args?.order, pageSize: args?.pageSize },
     );
 
     if (response.isError) {

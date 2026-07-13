@@ -4,6 +4,16 @@ import { formatError } from "../helpers/format-error.js";
 import { Payment } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 
+export type ListPaymentsFilters = {
+  invoiceNumber?: string;
+  invoiceId?: string;
+  paymentId?: string;
+  reference?: string;
+  where?: string;
+  order?: string;
+  pageSize?: number;
+};
+
 async function getPayments(
   page: number = 1,
   {
@@ -11,12 +21,10 @@ async function getPayments(
     invoiceId,
     paymentId,
     reference,
-  }: {
-    invoiceNumber?: string;
-    invoiceId?: string;
-    paymentId?: string;
-    reference?: string;
-  },
+    where: callerWhere,
+    order,
+    pageSize,
+  }: ListPaymentsFilters,
 ): Promise<Payment[]> {
   await xeroClient.authenticate();
 
@@ -35,6 +43,9 @@ async function getPayments(
   if (reference) {
     whereConditions.push(`Reference=="${reference}"`);
   }
+  if (callerWhere) {
+    whereConditions.push(callerWhere);
+  }
 
   // Combine conditions
   const where =
@@ -44,9 +55,9 @@ async function getPayments(
     xeroClient.tenantId,
     undefined, // ifModifiedSince
     where,
-    "UpdatedDateUTC DESC", // order
+    order ?? "UpdatedDateUTC DESC",
     page, // page
-    10, // pageSize
+    pageSize ?? 10,
     getClientHeaders(), // options
   );
 
@@ -58,25 +69,10 @@ async function getPayments(
  */
 export async function listXeroPayments(
   page: number = 1,
-  {
-    invoiceNumber,
-    invoiceId,
-    paymentId,
-    reference,
-  }: {
-    invoiceNumber?: string;
-    invoiceId?: string;
-    paymentId?: string;
-    reference?: string;
-  },
+  filters: ListPaymentsFilters = {},
 ): Promise<XeroClientResponse<Payment[]>> {
   try {
-    const payments = await getPayments(page, {
-      invoiceNumber,
-      invoiceId,
-      paymentId,
-      reference,
-    });
+    const payments = await getPayments(page, filters);
 
     return {
       result: payments,

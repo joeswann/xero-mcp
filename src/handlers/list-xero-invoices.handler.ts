@@ -4,28 +4,52 @@ import { formatError } from "../helpers/format-error.js";
 import { Invoice } from "xero-node";
 import { getClientHeaders } from "../helpers/get-client-headers.js";
 
+export type ListInvoicesOptions = {
+  where?: string;
+  order?: string;
+  pageSize?: number;
+  statuses?: string[];
+  fromDate?: string;
+  toDate?: string;
+};
+
+// Xero where syntax wants DateTime(y,m,d)
+const dateTime = (d: string): string => {
+  const [y, m, day] = d.split("-").map(Number);
+  return `DateTime(${y},${m},${day})`;
+};
+
+const buildWhere = (opts: ListInvoicesOptions): string | undefined => {
+  const conditions: string[] = [];
+  if (opts.where) conditions.push(opts.where);
+  if (opts.fromDate) conditions.push(`Date >= ${dateTime(opts.fromDate)}`);
+  if (opts.toDate) conditions.push(`Date <= ${dateTime(opts.toDate)}`);
+  return conditions.length ? conditions.join(" AND ") : undefined;
+};
+
 async function getInvoices(
   invoiceNumbers: string[] | undefined,
   contactIds: string[] | undefined,
   page: number,
+  opts: ListInvoicesOptions = {},
 ): Promise<Invoice[]> {
   await xeroClient.authenticate();
 
   const invoices = await xeroClient.accountingApi.getInvoices(
     xeroClient.tenantId,
     undefined, // ifModifiedSince
-    undefined, // where
-    "UpdatedDateUTC DESC", // order
+    buildWhere(opts),
+    opts.order ?? "UpdatedDateUTC DESC",
     undefined, // iDs
     invoiceNumbers, // invoiceNumbers
     contactIds, // contactIDs
-    undefined, // statuses
+    opts.statuses,
     page,
     false, // includeArchived
     false, // createdByMyApp
     undefined, // unitdp
     false, // summaryOnly
-    10, // pageSize
+    opts.pageSize ?? 10,
     undefined, // searchTerm
     getClientHeaders(),
   );
@@ -52,9 +76,10 @@ export async function listXeroInvoices(
   page: number = 1,
   contactIds?: string[],
   invoiceNumbers?: string[],
+  opts: ListInvoicesOptions = {},
 ): Promise<XeroClientResponse<Invoice[]>> {
   try {
-    const invoices = await getInvoices(invoiceNumbers, contactIds, page);
+    const invoices = await getInvoices(invoiceNumbers, contactIds, page, opts);
 
     return {
       result: invoices,

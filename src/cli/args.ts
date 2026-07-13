@@ -6,7 +6,7 @@ export type Parsed = {
   yes: boolean;
 };
 
-const BOOLS = new Set(["json", "debug", "yes"]);
+const BOOLS = new Set(["json", "debug", "yes", "help"]);
 
 const setFlag = (
   flags: Parsed["flags"],

@@ -14,9 +14,12 @@ const ListCreditNotesTool = CreateXeroTool(
   {
     page: z.number(),
     contactId: z.string().optional(),
+    where: z.string().optional().describe("Extra Xero where clause, ANDed with the contact filter"),
+    order: z.string().optional().describe('Sort order, e.g. "Date ASC"'),
+    pageSize: z.number().optional().describe("Results per page (default 10)"),
   },
-  async ({ page, contactId }) => {
-    const response = await listXeroCreditNotes(page, contactId);
+  async ({ page, contactId, where, order, pageSize }) => {
+    const response = await listXeroCreditNotes(page, contactId, { where, order, pageSize });
     if (response.error !== null) {
       return {
         content: [

@@ -14,10 +14,13 @@ const ListBankTransactionsTool = CreateXeroTool(
   if one was provided in the provided in the previous call.`,
   {
     page: z.number(),
-    bankAccountId: z.string().optional()
+    bankAccountId: z.string().optional(),
+    where: z.string().optional().describe("Extra Xero where clause, ANDed with the account filter"),
+    order: z.string().optional().describe('Sort order, e.g. "Date ASC" (default "Date DESC")'),
+    pageSize: z.number().optional().describe("Results per page (default 10)"),
   },
-  async ({ bankAccountId, page }) => {
-    const response = await listXeroBankTransactions(page, bankAccountId);
+  async ({ bankAccountId, page, where, order, pageSize }) => {
+    const response = await listXeroBankTransactions(page, bankAccountId, { where, order, pageSize });
     if (response.isError) {
       return {
         content: [
